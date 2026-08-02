@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="generator-layout">
+    <!-- ═══════════════ ЛЕВАЯ ПАНЕЛЬ: НАСТРОЙКИ ═══════════════ -->
+    <aside class="control-panel" id="controlPanel">
+
+        <!-- Тип сцены -->
+        <div class="control-group">
+            <label class="group-title">Тип сцены</label>
+            <div class="scene-type-buttons" id="sceneTypeButtons">
+                <button class="scene-btn active" data-type="Dungeon">🏰 Подземелье</button>
+                <button class="scene-btn" data-type="Forest">🌲 Лес</button>
+                <button class="scene-btn" data-type="Camp">⛺ Лагерь</button>
+                <button class="scene-btn" data-type="Village">🏘️ Деревня</button>
+            </div>
+        </div>
+
+        <!-- Сетка -->
+        <div class="control-group">
+            <label class="group-title">Сетка</label>
+
+            <div class="control-row">
+                <label for="nRows">Строки</label>
+                <input type="number" id="nRows" value="20" min="5" max="100" step="1">
+            </div>
+
+            <div class="control-row">
+                <label for="nCols">Столбцы</label>
+                <input type="number" id="nCols" value="20" min="5" max="100" step="1">
+            </div>
+
+            <div class="control-row dungeon-only">
+                <label for="gridType">Тип сетки</label>
+                <select id="gridType">
+                    <option value="Square">Квадратная</option>
+                    <option value="Hex">Гексагональная</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Настройки подземелья -->
+        <div class="control-group dungeon-settings" id="dungeonSettings">
+            <label class="group-title">Подземелье</label>
+
+            <div class="control-row">
+                <label for="maxRooms">Макс. комнат</label>
+                <input type="number" id="maxRooms" value="10" min="1" max="50">
+            </div>
+
+            <div class="control-row">
+                <label for="minSize">Мин. размер</label>
+                <input type="number" id="minSize" value="3" min="2" max="10">
+            </div>
+
+            <div class="control-row">
+                <label for="maxSize">Макс. размер</label>
+                <input type="number" id="maxSize" value="6" min="2" max="20">
+            </div>
+
+            <div class="control-row">
+                <label for="doorProb">Шанс двери</label>
+                <input type="range" id="doorProb" value="1.0" min="0" max="1" step="0.05">
+                <span class="range-value" id="doorProbValue">100%</span>
+            </div>
+
+            <div class="control-row">
+                <label for="renderStyle">Стиль</label>
+                <select id="renderStyle">
+                    <option value="Textured">Текстурный</option>
+                    <option value="Simple">Простой</option>
+                </select>
+            </div>
+
+            <div class="control-row">
+                <label for="pack">Текстур-пак</label>
+                <select id="pack">
+                    <option value="stone">Камень</option>
+                    <option value="ice">Лёд</option>
+                    <option value="wood">Дерево</option>
+                    <option value="dirt">Земля</option>
+                    <option value="sandstone">Песчаник</option>
+                </select>
+            </div>
+
+            <div class="control-row checkbox-row">
+                <label>
+                    <input type="checkbox" id="wallShadows" checked>
+                    Тени стен
+                </label>
+            </div>
+
+            <div class="control-row checkbox-row">
+                <label>
+                    <input type="checkbox" id="torchlight" checked>
+                    Свет факелов
+                </label>
+            </div>
+
+            <div class="control-row checkbox-row">
+                <label>
+                    <input type="checkbox" id="mossCracks" checked>
+                    Мох и трещины
+                </label>
+            </div>
+
+            <div class="control-row checkbox-row">
+                <label>
+                    <input type="checkbox" id="pillars" checked>
+                    Колонны
+                </label>
+            </div>
+
+            <div class="control-row checkbox-row">
+                <label>
+                    <input type="checkbox" id="wallLines" checked>
+                    Линии стен
+                </label>
+            </div>
+        </div>
+
+        <!-- Настройки леса -->
+        <div class="control-group forest-settings hidden" id="forestSettings">
+            <label class="group-title">Лес</label>
+
+            <div class="control-row">
+                <label for="treeDensity">Плотность деревьев</label>
+                <input type="range" id="treeDensity" value="0.15" min="0" max="1" step="0.01">
+                <span class="range-value" id="treeDensityValue">15%</span>
+            </div>
+
+            <div class="control-row">
+                <label for="undergrowthDensity">Подлесок</label>
+                <input type="range" id="undergrowthDensity" value="0.1" min="0" max="1" step="0.01">
+                <span class="range-value" id="undergrowthDensityValue">10%</span>
+            </div>
+
+            <div class="control-row">
+                <label for="minTreeSpacing">Мин. расстояние</label>
+                <input type="number" id="minTreeSpacing" value="2" min="1" max="10">
+            </div>
+        </div>
+
+        <!-- Настройки лагеря -->
+        <div class="control-group camp-settings hidden" id="campSettings">
+            <label class="group-title">Лагерь</label>
+
+            <div class="control-row">
+                <label for="nFires">Костров</label>
+                <input type="number" id="nFires" value="2" min="1" max="10">
+            </div>
+
+            <div class="control-row">
+                <label for="nTents">Палаток</label>
+                <input type="number" id="nTents" value="5" min="1" max="20">
+            </div>
+
+            <div class="control-row">
+                <label for="campRadius">Радиус лагеря</label>
+                <input type="number" id="campRadius" value="8" min="3" max="20">
+            </div>
+
+            <div class="control-row">
+                <label for="perimeterTreeDensity">Деревья по краю</label>
+                <input type="range" id="perimeterTreeDensity" value="0.3" min="0" max="1" step="0.01">
+                <span class="range-value" id="perimeterTreeDensityValue">30%</span>
+            </div>
+        </div>
+
+        <!-- Настройки деревни -->
+        <div class="control-group village-settings hidden" id="villageSettings">
+            <label class="group-title">Деревня</label>
+
+            <div class="control-row">
+                <label for="nBuildings">Зданий</label>
+                <input type="number" id="nBuildings" value="8" min="1" max="30">
+            </div>
+
+            <div class="control-row">
+                <label for="minBuildingSize">Мин. здание</label>
+                <input type="number" id="minBuildingSize" value="3" min="2" max="10">
+            </div>
+
+            <div class="control-row">
+                <label for="maxBuildingSize">Макс. здание</label>
+                <input type="number" id="maxBuildingSize" value="6" min="2" max="15">
+            </div>
+
+            <div class="control-row">
+                <label for="vilTreeDensity">Плотность деревьев</label>
+                <input type="range" id="vilTreeDensity" value="0.15" min="0" max="1" step="0.01">
+                <span class="range-value" id="vilTreeDensityValue">15%</span>
+            </div>
+
+            <div class="control-row">
+                <label for="roadBranchiness">Ветвистость дорог</label>
+                <input type="range" id="roadBranchiness" value="0.3" min="0" max="1" step="0.01">
+                <span class="range-value" id="roadBranchinessValue">30%</span>
+            </div>
+        </div>
+
+        <!-- Сид -->
+        <div class="control-group">
+            <label class="group-title">Генерация</label>
+
+            <div class="control-row">
+                <label for="seed">Сид (пусто = случайный)</label>
+                <input type="number" id="seed" placeholder="случайный" min="0" max="999999">
+            </div>
+        </div>
+
+        <!-- Кнопки -->
+        <div class="control-group buttons-group">
+            <button class="btn btn-primary" id="generateBtn">
+                ⚔️ Сгенерировать
+            </button>
+            <button class="btn btn-secondary" id="regenerateBtn" disabled>
+                🔄 Перегенерировать (тот же сид)
+            </button>
+            <button class="btn btn-secondary" id="saveBtn" disabled>
+                💾 Сохранить PNG
+            </button>
+            <button class="btn btn-secondary" id="exportBtn" disabled
+                    title="Экспорт в FoundryVTT">
+                📦 Экспорт FoundryVTT
+            </button>
+        </div>
+
+        <!-- Режим редактирования -->
+        <div class="control-group" id="editGroup">
+            <label class="group-title">Редактирование</label>
+
+            <div class="control-row">
+                <button class="btn btn-edit" id="editModeBtn" disabled>
+                    ✏️ Режим редактирования
+                </button>
+            </div>
+
+            <div class="edit-tools hidden" id="editTools">
+                <p class="edit-hint">
+                    🖱️ <strong>ЛКМ</strong> — заполнить/очистить клетку<br>
+                    🖱️ <strong>ПКМ</strong> — переключить дверь на грани<br>
+                    🖱️ <strong>Shift+ПКМ</strong> — сменить тип двери
+                </p>
+
+                <button class="btn btn-small" id="undoBtn" disabled>
+                    ↩️ Отменить
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ═══════════════ ПРАВАЯ ПАНЕЛЬ: ХОЛСТ ═══════════════ -->
+    <section class="canvas-area" id="canvasArea">
+        <!-- Статус бар -->
+        <div class="status-bar" id="statusBar">
+            Готово · выберите настройки и нажмите «Сгенерировать»
+        </div>
+
+        <!-- Область с картой -->
+        <div class="canvas-container" id="canvasContainer">
+            <!-- Плейсхолдер до генерации -->
+            <div class="canvas-placeholder" id="placeholder">
+                <div class="placeholder-icon">🗺️</div>
+                <p>Нажмите <strong>«Сгенерировать»</strong>, чтобы создать карту</p>
+            </div>
+
+            <!-- Изображение карты (скрыто до генерации) -->
+            <div class="canvas-wrapper hidden" id="canvasWrapper">
+                <img id="mapImage" alt="Сгенерированная карта" draggable="false">
+                <!-- Невидимый canvas для обработки кликов в режиме редактирования -->
+                <canvas id="editOverlay" class="edit-overlay hidden"></canvas>
+            </div>
+
+            <!-- Спиннер загрузки -->
+            <div class="loading-overlay hidden" id="loadingOverlay">
+                <div class="spinner"></div>
+                <p>Генерация...</p>
+            </div>
+        </div>
+
+        <!-- Информация о генерации -->
+        <div class="stats-bar hidden" id="statsBar">
+            <span id="statsText"></span>
+        </div>
+    </section>
+</div>
+
+<!-- Модальное окно экспорта -->
+<div class="modal-overlay hidden" id="exportModal">
+    <div class="modal">
+        <h2>📦 Экспорт в FoundryVTT</h2>
+
+        <div class="modal-body">
+            <div class="control-row">
+                <label for="sceneName">Название сцены</label>
+                <input type="text" id="sceneName" value="DonJuan Dungeon" placeholder="Введите название...">
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="exportCancelBtn">Отмена</button>
+            <button class="btn btn-primary" id="exportConfirmBtn">📦 Экспортировать</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}

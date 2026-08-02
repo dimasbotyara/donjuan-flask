@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DonJuan — Генератор подземелий</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-left">
+            <h1 class="logo">🏰 DonJuan</h1>
+            <span class="logo-subtitle">генератор подземелий</span>
+        </div>
+        <nav class="header-nav">
+            <a href="/" class="nav-link active">Генератор</a>
+        </nav>
+    </header>
+
+    <main class="app-main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+        <span>DonJuan v0.0.3 · Генератор карт для настольных RPG</span>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

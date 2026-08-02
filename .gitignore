@@ -1,0 +1,40 @@
+# Byte-compiled / optimized / DLL files (тот самый __pycache__!)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C-extensions
+*.so
+
+# Virtual Environments (виртуальные окружения)
+.venv/
+venv/
+ENV/
+env/
+.env
+
+# Flask & Web temp files
+instance/
+.webassets-cache
+# Игнорируем сгенерированные временные картинки лабиринтов
+static/temp/*
+!static/temp/.gitkeep
+
+# IDEs & Editors (Linux/VS Code/PyCharm)
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing & Coverage (pytest, coverage)
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Logs & Databases
+*.log
+*.sqlite
+*.db

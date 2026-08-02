@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="padding: 40px; text-align: center;">
+    <h2>Результат генерации</h2>
+    <p>Сессия: {{ session_id }}</p>
+    <img src="/static/temp/{{ session_id }}.png" alt="Карта" style="max-width: 90%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
+    <br><br>
+    <a href="/" class="btn btn-primary" style="display: inline-block; padding: 10px 24px; background: #89b4fa; color: #1e1e2e; text-decoration: none; border-radius: 6px; font-weight: bold;">
+        ← Назад к генератору
+    </a>
+</div>
+{% endblock %}
