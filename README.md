@@ -1,105 +1,80 @@
-# DonJuan
+# 🎲 DonJuan Flask
 
-[![Build Status](https://github.com/tmcclintock/donjuan/workflows/Build%20Status/badge.svg?branch=main)](https://github.com/tmcclintock/donjuan/actions)
-[![Coveralls](https://coveralls.io/repos/github/tmcclintock/donjuan/badge.svg?branch=main)](https://coveralls.io/github/tmcclintock/donjuan?branch=main)
 [![License: CC0 1.0](https://img.shields.io/badge/License-CC0%201.0-lightgrey.svg)](http://creativecommons.org/publicdomain/zero/1.0/)
 
-DonJuan is a procedural battle-map generator for tabletop RPG scenes. It began as a rebuild of the original [donjon dungeon generator](https://donjon.bin.sh/fantasy/dungeon/), and has since grown into a modular scene-generation toolkit with a desktop GUI, multiple renderers, and FoundryVTT export.
+A procedural **battle-map generator** for tabletop RPG scenes, served from your browser. This is a Flask-powered rewrite of [`donjuan`](https://github.com/tmcclintock/donjuan), which itself began as a rebuild of the original [donjon dungeon generator](https://donjon.bin.sh/fantasy/dungeon/).
 
-Current scene types include:
+## 📑 Contents
 
-- **Dungeon** — rooms, hallways, doors, textured dungeon rendering
-- **Forest** — trees, undergrowth, outdoor forest rendering
-- **Camp** — tents, campfires, paths, perimeter trees
-- **Village** — enterable buildings, roads, and scattered trees
+- [✨ Features](#-features)
+- [🚀 Quick start](#-quick-start)
+- [🔌 API](#-api)
+- [📦 Package layout](#-package-layout)
+- [🧪 Testing](#-testing)
+- [📄 License & credits](#-license--credits)
 
-You can find the [documentation here](https://donjuan.readthedocs.io/en/latest/).
+## ✨ Features
 
-## Package layout
+- **Four scene types** — 🏰 **Dungeon**, 🌲 **Forest**, 🏕️ **Camp**, 🏘️ **Village**, each with its own generator, renderer and export
+- **Generate panel** — room/building sizing, road & corridor parameters, tree/undergrowth density, camp layout, texture packs and seed replay
+- **Texture packs** — dungeon rendering ships with four built-in packs (Stone, Cave, Wood, Sandstone) and toggleable wall shadows, torchlight, moss & cracks, pillars and wall outlines
+- **Edit mode** (dungeon scenes) — paint walls & floors, toggle doors, stamp room themes, undo up to 20 steps
+- **Room themes** — six floor-colour presets (Default, Treasury, Throne, Prison, Barracks, Crypt)
+- **FoundryVTT export** — every scene type exports as a bundle (background image + JSON) ready to import into [Foundry Virtual Tabletop](https://foundryvtt.com/)
 
-The library is organized by reusable core primitives plus scene-specific packages:
-
-- `donjuan/core` — shared grid/cell/space primitives, common Foundry export base classes, reusable `Room` / `Hallway`, and shared room size/position randomizers
-- `donjuan/dungeon` — dungeon-specific generation, rendering, and export
-- `donjuan/forest` — forest-specific generation, rendering, and export
-- `donjuan/camp` — camp-specific generation, rendering, and export
-- `donjuan/village` — village-specific generation, rendering, and export
-
-## GUI Application
-
-A desktop GUI ships alongside the library. To launch it:
+## 🚀 Quick start
 
 ```bash
-python run_gui.py
-```
-
-The generate panel now supports all four scene types. Depending on the scene, the controls expose room/building sizing, road/corridor parameters, tree or undergrowth density, camp layout controls, texture-pack selection, and seed replay.
-
-**Generate panel** — configure scene parameters and press *Generate*. Use *Regenerate* (`Cmd+R`) to replay the last seed.
-
-**Texture packs** — dungeon rendering includes four built-in packs (Stone, Cave, Wood, Sandstone) with toggleable wall shadows, torchlight, moss & cracks, pillars, and wall outlines.
-
-**Edit mode** (`Cmd+Shift+E` or the *Edit* button) — currently supported for dungeon scenes only:
-
-- **Click / drag** — paint cells filled (wall) or open (floor)
-- **Shift + click** — toggle a door on the nearest wall edge
-- **Alt + click** — stamp the selected room theme onto the clicked room or hallway
-- **Cmd + Z** — undo (up to 20 steps)
-
-**Room Themes** — six floor-colour presets (Default, Treasury, Throne, Prison, Barracks, Crypt) can be applied to dungeon rooms and hallways in edit mode.
-
-**FoundryVTT export** — dungeon, forest, camp, and village scenes can all be exported as a scene bundle (background image + JSON) ready for import into [Foundry Virtual Tabletop](https://foundryvtt.com/). Hovering over the *Export* button previews exported walls, doors, and lights on the canvas.
-
-## Installation
-
-Install `donjuan` with `pip`:
-
-```bash
-pip install donjuan
-```
-
-You can find the package details [here on PyPI](https://pypi.org/project/donjuan/).
-
-You can also install `donjuan` using the `setup.py` file. To do so, you must first clone or download this repository and install the requirements.
-
-Assuming you have [git](https://git-scm.com/), you can do:
-
-```bash
-git clone https://github.com/tmcclintock/donjuan
-cd donjuan
+git clone https://github.com/dimasbotyara/donjuan-flask
+cd donjuan-flask
 pip install -r requirements.txt
+python app.py
 ```
 
-Then you can install with:
+Open **http://localhost:5000** and generate. The server binds to `0.0.0.0`, so friends on your LAN can use it too.
 
-```bash
-python setup.py install
-```
+> A legacy PyQt5 desktop GUI also lives in `gui/` (upstream heritage) — launch it with `python -c "from gui.app import main; main()"`.
 
-If you have [conda](https://docs.conda.io/projects/conda/en/latest/user-guide/tasks/manage-environments.html) you can install the requirements using the `environment.yml` file before installing:
+## 🔌 API
 
-```bash
-conda env create -f environment.yml
-conda activate donjuan
-python setup.py install
-```
+The web UI talks to a JSON API exposed by the `api` blueprint:
 
-## Testing
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/generate` | Generate a scene |
+| `POST` | `/api/export` | Export a scene bundle (FoundryVTT) |
+| `GET` | `/api/download/<filename>` | Download generated/exported files |
+| `GET` | `/api/overlay/<session_id>` | Walls, doors & lights overlay preview |
+| `POST` | `/api/edit/cell` | Paint cells (edit mode) |
+| `POST` | `/api/edit/wall` | Toggle doors (edit mode) |
+| `GET` | `/api/session/<session_id>` | Fetch session state |
 
-To run the test suite, you must have [pytest](https://docs.pytest.org/en/stable/) installed. You can run the fast suite with:
+## 📦 Package layout
+
+- `donjuan/core` — shared grid/cell/space primitives, Foundry export base classes, reusable `Room` / `Hallway`, room size & position randomizers
+- `donjuan/dungeon` · `donjuan/forest` · `donjuan/camp` · `donjuan/village` — scene-specific generation, rendering and export
+- `api/` — Flask blueprint with the JSON endpoints
+- `services/` — generation service layer
+- `templates/`, `static/` — web UI
+- `gui/` — legacy PyQt5 desktop GUI
+
+## 🧪 Testing
+
+Requires [pytest](https://docs.pytest.org/en/stable/). Fast suite:
 
 ```bash
 python3 -m pytest tests/ -m "not slow"
 ```
 
-To run all tests, including graphical/image-writing tests:
+Everything, including slow graphical/image-writing tests:
 
 ```bash
 python3 -m pytest tests/ --runslow
 ```
 
-Please report any issues you encounter on our [issue page](https://github.com/tmcclintock/donjuan/issues). Doing so will help make `donjuan` even better.
+## 📄 License & credits
 
-## Contributing
+Released under [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) (inherited from upstream).
 
-To contribute to `donjuan` please see the [developing page](https://donjuan.readthedocs.io/en/latest/developing.html).
+- Upstream project: [tmcclintock/donjuan](https://github.com/tmcclintock/donjuan) · [docs](https://donjuan.readthedocs.io/en/latest/)
+- Original inspiration: [donjon dungeon generator](https://donjon.bin.sh/fantasy/dungeon/)
