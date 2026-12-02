@@ -60,7 +60,7 @@ html {
 }
 
 body {
-    font-family: "Noto Color Emoji", "Noto Sans", "Segoe UI", "Helvetica Neue",
+    font-family: "Noto Sans", "Noto Color Emoji", "Segoe UI", "Helvetica Neue",
         Arial, sans-serif;
     background-color: var(--bg-base);
     color: var(--text-primary);

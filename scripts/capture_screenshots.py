@@ -35,6 +35,11 @@ SCENES = {
 }
 
 
+def _wait_for_fonts(page: Page) -> None:
+    """Block until the locally bundled WOFF2 fonts are ready."""
+    page.evaluate("async () => { await document.fonts.ready; }")
+
+
 def _wait_for_map(page: Page) -> None:
     """Wait until the generated map is displayed and fully decoded."""
     page.wait_for_selector("#canvasWrapper:not(.hidden)", timeout=60_000)
@@ -76,6 +81,7 @@ def _reset_panel_scroll(page: Page) -> None:
 def capture_desktop_scenes(page: Page, base_url: str, out_dir: Path) -> None:
     page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(base_url, wait_until="networkidle")
+    _wait_for_fonts(page)
 
     for scene, options in SCENES.items():
         print(f"  desktop {scene.lower()} …", flush=True)
@@ -90,6 +96,7 @@ def capture_desktop_edit(page: Page, base_url: str, out_dir: Path) -> None:
     print("  desktop edit-mode hover …", flush=True)
     page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(base_url, wait_until="networkidle")
+    _wait_for_fonts(page)
     _generate(page, "Dungeon", SCENES["Dungeon"]["seed"])
 
     page.evaluate("document.querySelector('#editModeBtn').click()")
@@ -139,6 +146,7 @@ def capture_mobile(page: Page, base_url: str, out_dir: Path) -> None:
     print("  mobile settings + map …", flush=True)
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(base_url, wait_until="networkidle")
+    _wait_for_fonts(page)
     page.evaluate("document.querySelector('#controlPanel').scrollTop = 0")
     page.wait_for_timeout(200)
     page.screenshot(path=str(out_dir / "mobile-settings.png"))
