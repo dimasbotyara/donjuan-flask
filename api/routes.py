@@ -238,4 +238,47 @@ def session_info(session_id):
         'params': session['params'],
         'has_scene': session['scene'] is not None,
         'image_url': f'/static/temp/{session_id}.png',
+        'undo_depth': len(session.get('edit_history', [])),
     })
+
+@api_bp.route('/edit/action', methods=['POST'])
+def edit_action():
+    """Apply one desktop-style edit stroke and record a reversible snapshot."""
+    from api.schemas import EditActionRequest
+    from services.editor import apply_edit, EditError
+    try:
+        req = EditActionRequest.model_validate(request.get_json())
+    except ValidationError as e:
+        return jsonify({'success': False, 'error': str(e)}), 422
+    session = get_generator().session_manager.get_session(req.session_id)
+    if session is None or session['scene'] is None:
+        return jsonify({'success': False, 'error': 'Сессия не найдена'}), 404
+    try:
+        depth = apply_edit(session, action=req.action, cells=req.cells, row=req.row,
+                           col=req.col, edge_index=req.edge_index, theme=req.theme,
+                           tool=req.tool)
+        get_generator().rerender(req.session_id)
+    except (EditError, TypeError, ValueError) as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    return jsonify({'success': True, 'image_url': f'/static/temp/{req.session_id}.png',
+                    'undo_depth': depth})
+
+
+@api_bp.route('/edit/undo', methods=['POST'])
+def edit_undo():
+    from api.schemas import UndoRequest
+    from services.editor import undo_edit, EditError
+    try:
+        req = UndoRequest.model_validate(request.get_json())
+    except ValidationError as e:
+        return jsonify({'success': False, 'error': str(e)}), 422
+    session = get_generator().session_manager.get_session(req.session_id)
+    if session is None or session['scene'] is None:
+        return jsonify({'success': False, 'error': 'Сессия не найдена'}), 404
+    try:
+        depth = undo_edit(session)
+        get_generator().rerender(req.session_id)
+    except EditError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    return jsonify({'success': True, 'image_url': f'/static/temp/{req.session_id}.png',
+                    'undo_depth': depth})

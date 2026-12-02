@@ -10,7 +10,11 @@
     let currentSeed = null;
     let currentSceneType = "Dungeon";
     let editMode = false;
-    let editHistory = [];
+    let undoDepth = 0;
+    let generatedType = null;
+    let generatedRows = 0;
+    let generatedCols = 0;
+    let editBusy = false;
 
     // ── DOM Elements ──────────────────────────────────────────────
     const $ = (sel) => document.querySelector(sel);
@@ -178,6 +182,9 @@
             if (result.success) {
                 currentSessionId = result.session_id;
                 currentSeed = result.seed;
+                generatedType = params.scene_type;
+                generatedRows = params.n_rows;
+                generatedCols = params.n_cols;
 
                 // Show image
                 placeholder.classList.add("hidden");
@@ -210,13 +217,15 @@
                 exportBtn.disabled = false;
 
                 // Edit mode only for Dungeon and Village
-                const editable = currentSceneType === "Dungeon" || currentSceneType === "Village";
+                const editable = generatedType === "Village" ||
+                    (generatedType === "Dungeon" && params.grid_type === "Square" && params.render_style === "Textured");
                 editModeBtn.disabled = !editable;
 
                 if (editMode) {
                     toggleEditMode(false);
                 }
-                editHistory = [];
+                undoDepth = 0;
+                undoBtn.disabled = true;
 
                 showToast("Карта сгенерирована!", "success");
             } else {
@@ -247,7 +256,7 @@
 
         const link = document.createElement("a");
         link.href = `/api/download/${currentSessionId}.png`;
-        link.download = `donjuan_${currentSceneType.toLowerCase()}_${currentSeed}.png`;
+        link.download = `donjuan_${generatedType.toLowerCase()}_${currentSeed}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -303,27 +312,34 @@
         }
     }
 
-    // ── Edit Mode ─────────────────────────────────────────────────
-    function toggleEditMode(force) {
-        editMode = force !== undefined ? force : !editMode;
+    // ── Edit Mode (one server-side snapshot per drag stroke) ──────
+    const villageTool = $("#villageTool");
+    const editTheme = $("#editTheme");
+    let stroke = null;
 
+    function toggleEditMode(force) {
+        if (force !== false && editModeBtn.disabled) return;
+        editMode = force !== undefined ? force : !editMode;
+        stroke = null;
         editModeBtn.classList.toggle("active", editMode);
         editModeBtn.textContent = editMode ? "✏️ Редактирование ВКЛ" : "✏️ Режим редактирования";
         editTools.classList.toggle("hidden", !editMode);
         editOverlay.classList.toggle("hidden", !editMode);
-        undoBtn.disabled = !editMode || editHistory.length === 0;
-
+        $("#villageToolRow").hidden = generatedType !== "Village";
+        $("#editHint").textContent = generatedType === "Village"
+            ? "Выберите инструмент · перетаскивайте для рисования · инструмент «Дверь» меняет её тип"
+            : "ЛКМ / перетаскивание — рисовать · Shift+клик или ПКМ — дверь · Alt+клик — тема";
+        undoBtn.disabled = !editMode || undoDepth === 0;
         if (editMode) {
             setupEditOverlay();
-            statusBar.textContent = "✏️ Режим редактирования · ЛКМ: клетка · ПКМ: дверь";
-        } else {
-            statusBar.textContent = "Режим просмотра";
+            editOverlay.getContext("2d").clearRect(0, 0, editOverlay.width, editOverlay.height);
+            overlayData = null;
         }
+        statusBar.textContent = editMode ? "✏️ Режим редактирования" : "Режим просмотра";
     }
 
     function setupEditOverlay() {
         if (!mapImage.naturalWidth) return;
-
         const rect = mapImage.getBoundingClientRect();
         editOverlay.width = mapImage.naturalWidth;
         editOverlay.height = mapImage.naturalHeight;
@@ -331,147 +347,93 @@
         editOverlay.style.height = rect.height + "px";
     }
 
-    // ── Edit: click handler ───────────────────────────────────────
-    editOverlay.addEventListener("click", async (e) => {
-        if (!editMode || !currentSessionId) return;
+    function position(e) {
+        const rect = editOverlay.getBoundingClientRect();
+        const fx = (e.clientX - rect.left) / rect.width * generatedCols;
+        const fy = (e.clientY - rect.top) / rect.height * generatedRows;
+        if (fx < 0 || fx >= generatedCols || fy < 0 || fy >= generatedRows) return null;
+        return {row: Math.floor(fy), col: Math.floor(fx), x: fx % 1, y: fy % 1};
+    }
 
-        const coords = getGridCoords(e);
-        if (!coords) return;
+    function edgeIndex(pos) {
+        const distances = [pos.y, pos.x, 1 - pos.y, 1 - pos.x];
+        return distances.indexOf(Math.min(...distances)); // top, left, bottom, right
+    }
 
+    async function sendEdit(payload) {
+        if (editBusy) return;
+        editBusy = true;
         try {
-            const result = await apiPost("/api/edit/cell", {
-                session_id: currentSessionId,
-                cell_y: coords.y,
-                cell_x: coords.x,
-                action: "toggle_fill",
-            });
-
-            if (result.success) {
-                editHistory.push({ type: "cell", ...coords });
-                undoBtn.disabled = false;
-                mapImage.src = result.image_url + "?t=" + Date.now();
-                statusBar.textContent = `✏️ Клетка (${coords.y}, ${coords.x}) изменена`;
-            }
+            const result = await apiPost("/api/edit/action", {session_id: currentSessionId, ...payload});
+            if (!result.success) throw new Error(result.error);
+            undoDepth = result.undo_depth;
+            undoBtn.disabled = undoDepth === 0;
+            mapImage.src = result.image_url + "?t=" + Date.now();
+            statusBar.textContent = "✏️ Изменение сохранено · Ctrl+Z — отменить";
         } catch (err) {
-            console.error("Edit error:", err);
+            showToast("Ошибка редактирования: " + err.message, "error");
+        } finally {
+            editBusy = false;
         }
-    });
+    }
 
-    editOverlay.addEventListener("contextmenu", async (e) => {
+    editOverlay.addEventListener("pointerdown", (e) => {
+        if (!editMode || !currentSessionId || editBusy || e.button !== 0) return;
+        const pos = position(e);
+        if (!pos) return;
+        if (generatedType === "Village" && villageTool.value === "door" ||
+                generatedType === "Dungeon" && e.shiftKey) {
+            sendEdit({action: "door", row: pos.row, col: pos.col, edge_index: edgeIndex(pos)});
+        } else if (generatedType === "Dungeon" && e.altKey) {
+            sendEdit({action: "theme", row: pos.row, col: pos.col, theme: editTheme.value});
+        } else {
+            stroke = {cells: [[pos.row, pos.col]], last: `${pos.row},${pos.col}`};
+            editOverlay.setPointerCapture(e.pointerId);
+        }
         e.preventDefault();
-        if (!editMode || !currentSessionId) return;
+    });
 
-        const coords = getGridCoords(e);
-        if (!coords) return;
-
-        const action = e.shiftKey ? "cycle_door" : "toggle_door";
-
-        // Determine which edge — use quadrant of click within cell
-        const edgeIndex = getEdgeIndex(e, coords);
-
-        try {
-            const result = await apiPost("/api/edit/wall", {
-                session_id: currentSessionId,
-                cell_y: coords.y,
-                cell_x: coords.x,
-                edge_index: edgeIndex,
-                action: action,
-            });
-
-            if (result.success) {
-                editHistory.push({ type: "wall", ...coords, edge: edgeIndex });
-                undoBtn.disabled = false;
-                mapImage.src = result.image_url + "?t=" + Date.now();
-
-                const edge = result.edge;
-                let msg = `✏️ Грань (${coords.y}, ${coords.x})[${edgeIndex}]: `;
-                if (edge.has_door) {
-                    msg += `дверь (${edge.door_kind})`;
-                } else {
-                    msg += "стена";
-                }
-                statusBar.textContent = msg;
-            }
-        } catch (err) {
-            console.error("Edit error:", err);
+    editOverlay.addEventListener("pointermove", (e) => {
+        if (!stroke) return;
+        const pos = position(e);
+        if (!pos) return;
+        const key = `${pos.row},${pos.col}`;
+        if (key !== stroke.last) {
+            stroke.cells.push([pos.row, pos.col]);
+            stroke.last = key;
         }
     });
 
-    function getGridCoords(e) {
-        const rect = editOverlay.getBoundingClientRect();
-        const scaleX = editOverlay.width / rect.width;
-        const scaleY = editOverlay.height / rect.height;
-        const px = (e.clientX - rect.left) * scaleX;
-        const py = (e.clientY - rect.top) * scaleY;
-
-        // Determine tile size from image and grid dimensions
-        // We need to get grid size from the session — for now, estimate from params
-        const nRows = parseInt($("#nRows").value);
-        const nCols = parseInt($("#nCols").value);
-        const tileW = editOverlay.width / nCols;
-        const tileH = editOverlay.height / nRows;
-
-        const x = Math.floor(px / tileW);
-        const y = Math.floor(py / tileH);
-
-        if (x < 0 || x >= nCols || y < 0 || y >= nRows) return null;
-        return { x, y };
+    function finishStroke() {
+        if (!stroke) return;
+        const cells = stroke.cells;
+        stroke = null;
+        sendEdit({action: "paint", cells, tool: generatedType === "Village" ? villageTool.value : null,
+                  theme: editTheme.value});
     }
+    editOverlay.addEventListener("pointerup", finishStroke);
+    editOverlay.addEventListener("pointercancel", () => { stroke = null; });
+    editOverlay.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (!editMode || generatedType !== "Dungeon") return;
+        const pos = position(e);
+        if (pos) sendEdit({action: "door", row: pos.row, col: pos.col, edge_index: edgeIndex(pos)});
+    });
 
-    function getEdgeIndex(e, coords) {
-        const rect = editOverlay.getBoundingClientRect();
-        const scaleX = editOverlay.width / rect.width;
-        const scaleY = editOverlay.height / rect.height;
-        const px = (e.clientX - rect.left) * scaleX;
-        const py = (e.clientY - rect.top) * scaleY;
-
-        const nRows = parseInt($("#nRows").value);
-        const nCols = parseInt($("#nCols").value);
-        const tileW = editOverlay.width / nCols;
-        const tileH = editOverlay.height / nRows;
-
-        // Position within the cell (0..1)
-        const localX = (px - coords.x * tileW) / tileW;
-        const localY = (py - coords.y * tileH) / tileH;
-
-        // Determine closest edge using diagonal quadrants
-        // top-left to bottom-right diagonal: localY = localX
-        // top-right to bottom-left diagonal: localY = 1 - localX
-        if (localY < localX && localY < 1 - localX) return 0; // top
-        if (localX > localY && localX > 1 - localY) return 3; // right (edge index 3)
-        if (localY > localX && localY > 1 - localX) return 2; // bottom
-        return 1; // left (edge index 1)
-    }
-
-    // ── Undo ──────────────────────────────────────────────────────
     async function undo() {
-        if (editHistory.length === 0) return;
-
-        const lastAction = editHistory.pop();
-
+        if (!editMode || !undoDepth || editBusy) return;
+        editBusy = true;
         try {
-            if (lastAction.type === "cell") {
-                await apiPost("/api/edit/cell", {
-                    session_id: currentSessionId,
-                    cell_y: lastAction.y,
-                    cell_x: lastAction.x,
-                    action: "toggle_fill",
-                });
-            } else if (lastAction.type === "wall") {
-                await apiPost("/api/edit/wall", {
-                    session_id: currentSessionId,
-                    cell_y: lastAction.y,
-                    cell_x: lastAction.x,
-                    edge_index: lastAction.edge,
-                    action: "toggle_door",
-                });
-            }
-
-            mapImage.src = `/static/temp/${currentSessionId}.png?t=` + Date.now();
+            const result = await apiPost("/api/edit/undo", {session_id: currentSessionId});
+            if (!result.success) throw new Error(result.error);
+            undoDepth = result.undo_depth;
+            undoBtn.disabled = undoDepth === 0;
+            mapImage.src = result.image_url + "?t=" + Date.now();
             statusBar.textContent = "↩️ Отменено";
-            undoBtn.disabled = editHistory.length === 0;
         } catch (err) {
-            console.error("Undo error:", err);
+            showToast("Ошибка отмены: " + err.message, "error");
+        } finally {
+            editBusy = false;
         }
     }
 
@@ -479,7 +441,7 @@
     let overlayData = null;
 
     exportBtn.addEventListener("mouseenter", async () => {
-        if (!currentSessionId) return;
+        if (!currentSessionId || editMode) return;
 
         try {
             overlayData = await apiGet(`/api/overlay/${currentSessionId}`);
@@ -508,8 +470,8 @@
         const ctx = canvas.getContext("2d");
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        const scaleX = canvas.width / (parseInt($("#nCols").value) * overlayData.tile_size);
-        const scaleY = canvas.height / (parseInt($("#nRows").value) * overlayData.tile_size);
+        const scaleX = canvas.width / (generatedCols * overlayData.tile_size);
+        const scaleY = canvas.height / (generatedRows * overlayData.tile_size);
 
         // Draw walls
         for (const wall of overlayData.walls) {

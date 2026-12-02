@@ -237,12 +237,28 @@
             </div>
 
             <div class="edit-tools hidden" id="editTools">
-                <p class="edit-hint">
-                    🖱️ <strong>ЛКМ</strong> — заполнить/очистить клетку<br>
-                    🖱️ <strong>ПКМ</strong> — переключить дверь на грани<br>
-                    🖱️ <strong>Shift+ПКМ</strong> — сменить тип двери
-                </p>
-
+                <p class="edit-hint" id="editHint">ЛКМ / перетаскивание — рисовать · Shift+клик или ПКМ — дверь · Alt+клик — тема</p>
+                <div class="control-row" id="villageToolRow" hidden>
+                    <label for="villageTool">Инструмент</label>
+                    <select id="villageTool">
+                        <option value="building">Здание</option>
+                        <option value="road">Дорога</option>
+                        <option value="tree">Дерево</option>
+                        <option value="erase">Ластик</option>
+                        <option value="door">Дверь</option>
+                    </select>
+                </div>
+                <div class="control-row">
+                    <label for="editTheme">Тема комнаты / здания</label>
+                    <select id="editTheme">
+                        <option value="default">Обычная</option>
+                        <option value="treasury">Сокровищница</option>
+                        <option value="throne">Тронный зал</option>
+                        <option value="prison">Тюрьма</option>
+                        <option value="barracks">Казармы</option>
+                        <option value="crypt">Склеп</option>
+                    </select>
+                </div>
                 <button class="btn btn-small" id="undoBtn" disabled>
                     ↩️ Отменить
                 </button>
