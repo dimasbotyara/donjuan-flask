@@ -105,3 +105,16 @@ class EditCellRequest(BaseModel):
     cell_x: int
     action: Literal["toggle_fill", "set_theme"]
     theme: Optional[str] = None  # for set_theme action
+class EditActionRequest(BaseModel):
+    session_id: str
+    action: Literal["paint", "theme", "door"]
+    cells: Optional[list[tuple[int, int]]] = None
+    row: Optional[int] = Field(default=None, ge=0)
+    col: Optional[int] = Field(default=None, ge=0)
+    edge_index: Optional[int] = Field(default=None, ge=0, le=3)
+    theme: str = "default"
+    tool: Optional[str] = None
+
+
+class UndoRequest(BaseModel):
+    session_id: str
