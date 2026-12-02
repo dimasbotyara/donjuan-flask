@@ -74,6 +74,10 @@ Everything, including slow graphical/image-writing tests:
 python3 -m pytest tests/ --runslow
 ```
 
+The three GUI test modules are skipped automatically when PyQt5 (or its
+system OpenGL libraries) cannot be imported — for example on a headless
+server that only needs the web app.
+
 ## 📄 License & credits
 
 Released under [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) (inherited from upstream).
