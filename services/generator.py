@@ -110,7 +110,9 @@ class SceneGenerator:
         if hasattr(renderer, '_last_image') and renderer._last_image is not None:
             renderer._last_image.save(str(image_path))
         else:
-            fig.savefig(str(image_path), bbox_inches='tight', dpi=200)
+            # ``pad_inches=0`` keeps the PNG aligned exactly with the grid,
+            # which the browser edit overlay relies on for click mapping.
+            fig.savefig(str(image_path), bbox_inches='tight', pad_inches=0, dpi=200)
 
         import matplotlib.pyplot as plt
         plt.close(fig)
@@ -142,7 +144,9 @@ class SceneGenerator:
         if hasattr(renderer, '_last_image') and renderer._last_image is not None:
             renderer._last_image.save(str(image_path))
         else:
-            fig.savefig(str(image_path), bbox_inches='tight', dpi=200)
+            # ``pad_inches=0`` keeps the PNG aligned exactly with the grid,
+            # which the browser edit overlay relies on for click mapping.
+            fig.savefig(str(image_path), bbox_inches='tight', pad_inches=0, dpi=200)
 
         import matplotlib.pyplot as plt
         plt.close(fig)

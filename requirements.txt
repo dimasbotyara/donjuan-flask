@@ -2,4 +2,11 @@ Flask
 Pillow
 matplotlib
 numpy
-pydantic
+pydantic>=2
+
+# Legacy desktop GUI (gui/) and the GUI test modules
+PyQt5
+
+# Test suite
+pytest
+coverage

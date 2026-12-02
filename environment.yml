@@ -3,5 +3,10 @@ channels:
  - conda-forge
  - anaconda
 dependencies:
- - python>=3.6
+ - python>=3.8
  - matplotlib
+ - pillow
+ - numpy
+ - pydantic>=2
+ - flask
+ - pyqt

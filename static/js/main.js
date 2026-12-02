@@ -42,6 +42,35 @@
     const exportConfirmBtn = $("#exportConfirmBtn");
     const sceneNameInput = $("#sceneName");
 
+    const mobileSaveBtn = $("#mobileSaveBtn");
+    const mobileViewBtns = $$(".mobile-view-btn");
+
+    // ── Mobile panel switch ───────────────────────────────────────
+    // Phones show one panel at a time (settings or the generated map);
+    // desktop keeps both columns visible and ignores this state.
+    function isMobileLayout() {
+        return window.matchMedia("(max-width: 768px)").matches;
+    }
+
+    function setMobileView(view) {
+        const isMap = view === "map";
+        document.body.classList.toggle("mobile-view-map", isMap);
+        mobileViewBtns.forEach((btn) => {
+            const active = btn.dataset.view === view;
+            btn.classList.toggle("active", active);
+            btn.setAttribute("aria-selected", String(active));
+        });
+        if (isMap) {
+            requestAnimationFrame(() => {
+                if (editMode) setupEditOverlay();
+            });
+        }
+    }
+
+    mobileViewBtns.forEach((btn) => {
+        btn.addEventListener("click", () => setMobileView(btn.dataset.view));
+    });
+
     // ── Scene Type Switching ──────────────────────────────────────
     const sceneButtons = $$(".scene-btn");
     const settingsPanels = {
@@ -101,11 +130,33 @@
     }
 
     setupRangeInput("doorProb", "doorProbValue");
+    setupRangeInput("campRadius", "campRadiusValue");
     setupRangeInput("treeDensity", "treeDensityValue");
     setupRangeInput("undergrowthDensity", "undergrowthDensityValue");
     setupRangeInput("perimeterTreeDensity", "perimeterTreeDensityValue");
     setupRangeInput("vilTreeDensity", "vilTreeDensityValue");
     setupRangeInput("roadBranchiness", "roadBranchinessValue");
+
+    // ── Dungeon renderer controls (mirrors the desktop GUI) ───────
+    // Hex dungeons always use the simple renderer, and texture options only
+    // apply to square, textured dungeons.
+    const gridTypeSelect = $("#gridType");
+    const renderStyleSelect = $("#renderStyle");
+    const textureControls = $$("#dungeonSettings .checkbox-row input, #dungeonSettings #pack");
+
+    function updateDungeonRenderControls() {
+        const isHex = gridTypeSelect.value === "Hex";
+        if (isHex) {
+            renderStyleSelect.value = "Simple";
+        }
+        renderStyleSelect.disabled = isHex;
+        const textured = !isHex && renderStyleSelect.value === "Textured";
+        textureControls.forEach((el) => { el.disabled = !textured; });
+    }
+
+    gridTypeSelect.addEventListener("change", updateDungeonRenderControls);
+    renderStyleSelect.addEventListener("change", updateDungeonRenderControls);
+    updateDungeonRenderControls();
 
     // ── Collect Parameters ────────────────────────────────────────
     function getParams() {
@@ -139,7 +190,8 @@
         } else if (currentSceneType === "Camp") {
             params.n_fires = parseInt($("#nFires").value);
             params.n_tents = parseInt($("#nTents").value);
-            params.camp_radius = parseInt($("#campRadius").value);
+            // CampRandomizer expects a fraction of the grid half-size.
+            params.camp_radius = parseFloat($("#campRadius").value);
             params.perimeter_tree_density = parseFloat($("#perimeterTreeDensity").value);
         } else if (currentSceneType === "Village") {
             params.n_buildings = parseInt($("#nBuildings").value);
@@ -215,10 +267,13 @@
                 regenerateBtn.disabled = false;
                 saveBtn.disabled = false;
                 exportBtn.disabled = false;
+                mobileSaveBtn.disabled = false;
+                if (isMobileLayout()) setMobileView("map");
 
-                // Edit mode only for Dungeon and Village
+                // Edit mode for villages and square dungeons (both the
+                // textured and the plain "Simple" renderer, like the desktop GUI)
                 const editable = generatedType === "Village" ||
-                    (generatedType === "Dungeon" && params.grid_type === "Square" && params.render_style === "Textured");
+                    (generatedType === "Dungeon" && params.grid_type === "Square");
                 editModeBtn.disabled = !editable;
 
                 if (editMode) {
@@ -316,19 +371,22 @@
     const villageTool = $("#villageTool");
     const editTheme = $("#editTheme");
     let stroke = null;
+    let hoverEdge = null;
 
     function toggleEditMode(force) {
         if (force !== false && editModeBtn.disabled) return;
         editMode = force !== undefined ? force : !editMode;
         stroke = null;
+        hoverEdge = null;
+        editOverlay.style.cursor = editMode ? "crosshair" : "default";
         editModeBtn.classList.toggle("active", editMode);
         editModeBtn.textContent = editMode ? "✏️ Редактирование ВКЛ" : "✏️ Режим редактирования";
         editTools.classList.toggle("hidden", !editMode);
         editOverlay.classList.toggle("hidden", !editMode);
         $("#villageToolRow").hidden = generatedType !== "Village";
         $("#editHint").textContent = generatedType === "Village"
-            ? "Выберите инструмент · перетаскивайте для рисования · инструмент «Дверь» меняет её тип"
-            : "ЛКМ / перетаскивание — рисовать · Shift+клик или ПКМ — дверь · Alt+клик — тема";
+            ? "Выберите инструмент · перетаскивайте для рисования\nинструмент «Дверь» меняет её тип"
+            : "ЛКМ / перетаскивание — рисовать\nShift — подсветка края\nShift+клик или ПКМ — дверь\nAlt+клик — тема";
         undoBtn.disabled = !editMode || undoDepth === 0;
         if (editMode) {
             setupEditOverlay();
@@ -341,14 +399,17 @@
     function setupEditOverlay() {
         if (!mapImage.naturalWidth) return;
         const rect = mapImage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
         editOverlay.width = mapImage.naturalWidth;
         editOverlay.height = mapImage.naturalHeight;
         editOverlay.style.width = rect.width + "px";
         editOverlay.style.height = rect.height + "px";
+        drawHoverHighlight();
     }
 
     function position(e) {
         const rect = editOverlay.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
         const fx = (e.clientX - rect.left) / rect.width * generatedCols;
         const fy = (e.clientY - rect.top) / rect.height * generatedRows;
         if (fx < 0 || fx >= generatedCols || fy < 0 || fy >= generatedRows) return null;
@@ -360,6 +421,85 @@
         return distances.indexOf(Math.min(...distances)); // top, left, bottom, right
     }
 
+    // ── Hover edge highlight (mirrors the desktop EditController) ──
+    // While Shift is held in dungeon edit mode, outline the edge that a
+    // Shift+click would toggle. The GUI uses the same green line/alpha.
+    function clearHoverHighlight() {
+        if (hoverEdge === null) return;
+        hoverEdge = null;
+        if (editMode) {
+            const ctx = editOverlay.getContext("2d");
+            ctx.clearRect(0, 0, editOverlay.width, editOverlay.height);
+        }
+    }
+
+    function drawHoverHighlight() {
+        if (!editMode || !hoverEdge || !editOverlay.width || !editOverlay.height) return;
+        const {row, col, edge} = hoverEdge;
+        const sx = editOverlay.width / generatedCols;
+        const sy = editOverlay.height / generatedRows;
+
+        let x1, y1, x2, y2;
+        if (edge === 0) {          // top
+            x1 = col * sx;         y1 = row * sy;
+            x2 = (col + 1) * sx;   y2 = row * sy;
+        } else if (edge === 1) {   // left
+            x1 = col * sx;         y1 = row * sy;
+            x2 = col * sx;         y2 = (row + 1) * sy;
+        } else if (edge === 2) {   // bottom
+            x1 = col * sx;         y1 = (row + 1) * sy;
+            x2 = (col + 1) * sx;   y2 = (row + 1) * sy;
+        } else {                   // right
+            x1 = (col + 1) * sx;   y1 = row * sy;
+            x2 = (col + 1) * sx;   y2 = (row + 1) * sy;
+        }
+
+        const ctx = editOverlay.getContext("2d");
+        ctx.clearRect(0, 0, editOverlay.width, editOverlay.height);
+        ctx.save();
+        ctx.strokeStyle = "#a6e3a1";
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = Math.max(3, Math.min(sx, sy) * 0.12);
+        ctx.lineCap = "round";
+        ctx.shadowColor = "#a6e3a1";
+        ctx.shadowBlur = Math.max(4, Math.min(sx, sy) * 0.2);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function updateHoverHighlight(e) {
+        if (!editMode || generatedType !== "Dungeon") {
+            clearHoverHighlight();
+            return;
+        }
+        const pos = position(e);
+        if (!pos) {
+            clearHoverHighlight();
+            return;
+        }
+        const edge = edgeIndex(pos);
+        if (hoverEdge && hoverEdge.row === pos.row &&
+                hoverEdge.col === pos.col && hoverEdge.edge === edge) {
+            return;
+        }
+        hoverEdge = {row: pos.row, col: pos.col, edge};
+        drawHoverHighlight();
+    }
+
+    function updateHoverCursor(e) {
+        if (!editMode) return;
+        if (generatedType === "Dungeon" && e.shiftKey) {
+            editOverlay.style.cursor = "pointer";
+        } else if (generatedType === "Dungeon" && e.altKey) {
+            editOverlay.style.cursor = "default";
+        } else {
+            editOverlay.style.cursor = "crosshair";
+        }
+    }
+
     async function sendEdit(payload) {
         if (editBusy) return;
         editBusy = true;
@@ -368,6 +508,7 @@
             if (!result.success) throw new Error(result.error);
             undoDepth = result.undo_depth;
             undoBtn.disabled = undoDepth === 0;
+            hoverEdge = null;
             mapImage.src = result.image_url + "?t=" + Date.now();
             statusBar.textContent = "✏️ Изменение сохранено · Ctrl+Z — отменить";
         } catch (err) {
@@ -394,6 +535,13 @@
     });
 
     editOverlay.addEventListener("pointermove", (e) => {
+        if (!editMode) return;
+        updateHoverCursor(e);
+        if (e.shiftKey) {
+            updateHoverHighlight(e);
+        } else {
+            clearHoverHighlight();
+        }
         if (!stroke) return;
         const pos = position(e);
         if (!pos) return;
@@ -402,6 +550,15 @@
             stroke.cells.push([pos.row, pos.col]);
             stroke.last = key;
         }
+    });
+
+    editOverlay.addEventListener("pointerleave", clearHoverHighlight);
+    document.addEventListener("keyup", (e) => {
+        if (e.key === "Shift") clearHoverHighlight();
+    });
+    mapImage.addEventListener("load", () => {
+        hoverEdge = null;
+        if (editMode) setupEditOverlay();
     });
 
     function finishStroke() {
@@ -428,6 +585,7 @@
             if (!result.success) throw new Error(result.error);
             undoDepth = result.undo_depth;
             undoBtn.disabled = undoDepth === 0;
+            hoverEdge = null;
             mapImage.src = result.image_url + "?t=" + Date.now();
             statusBar.textContent = "↩️ Отменено";
         } catch (err) {
@@ -566,8 +724,14 @@
             e.preventDefault();
             savePNG();
         }
+        // Ctrl+Shift+E — toggle edit mode (matches the desktop GUI)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "e") {
+            e.preventDefault();
+            toggleEditMode();
+            return;
+        }
         // Ctrl+E — Export
-        if (e.ctrlKey && e.key === "e") {
+        if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "e") {
             e.preventDefault();
             showExportModal();
         }
@@ -596,8 +760,12 @@
     generateBtn.addEventListener("click", generate);
     regenerateBtn.addEventListener("click", regenerate);
     saveBtn.addEventListener("click", savePNG);
+    mobileSaveBtn.addEventListener("click", savePNG);
     exportBtn.addEventListener("click", showExportModal);
-    editModeBtn.addEventListener("click", () => toggleEditMode());
+    editModeBtn.addEventListener("click", () => {
+        toggleEditMode();
+        if (editMode && isMobileLayout()) setMobileView("map");
+    });
     undoBtn.addEventListener("click", undo);
     exportCancelBtn.addEventListener("click", hideExportModal);
     exportConfirmBtn.addEventListener("click", doExport);

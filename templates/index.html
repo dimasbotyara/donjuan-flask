@@ -2,6 +2,22 @@
 
 {% block content %}
 <div class="generator-layout">
+    <!-- Переключатель панелей для телефонов (на десктопе скрыт) -->
+    <div class="mobile-view-switch" id="mobileViewSwitch">
+        <div class="mobile-view-tabs" role="tablist" aria-label="Панель">
+            <button type="button" class="mobile-view-btn active" data-view="settings"
+                    role="tab" aria-selected="true" aria-controls="controlPanel">
+                ⚙️ Настройки
+            </button>
+            <button type="button" class="mobile-view-btn" data-view="map"
+                    role="tab" aria-selected="false" aria-controls="canvasArea">
+                🗺️ Карта
+            </button>
+        </div>
+        <button type="button" class="mobile-save-btn" id="mobileSaveBtn"
+                title="Сохранить PNG" aria-label="Сохранить PNG" disabled>💾</button>
+    </div>
+
     <!-- ═══════════════ ЛЕВАЯ ПАНЕЛЬ: НАСТРОЙКИ ═══════════════ -->
     <aside class="control-panel" id="controlPanel">
 
@@ -50,12 +66,12 @@
 
             <div class="control-row">
                 <label for="minSize">Мин. размер</label>
-                <input type="number" id="minSize" value="3" min="2" max="10">
+                <input type="number" id="minSize" value="2" min="1" max="20">
             </div>
 
             <div class="control-row">
                 <label for="maxSize">Макс. размер</label>
-                <input type="number" id="maxSize" value="6" min="2" max="20">
+                <input type="number" id="maxSize" value="4" min="1" max="20">
             </div>
 
             <div class="control-row">
@@ -68,18 +84,16 @@
                 <label for="renderStyle">Стиль</label>
                 <select id="renderStyle">
                     <option value="Textured">Текстурный</option>
-                    <option value="Simple">Простой</option>
+                    <option value="Simple">Сетка</option>
                 </select>
             </div>
 
             <div class="control-row">
                 <label for="pack">Текстур-пак</label>
                 <select id="pack">
-                    <option value="stone">Камень</option>
-                    <option value="ice">Лёд</option>
-                    <option value="wood">Дерево</option>
-                    <option value="dirt">Земля</option>
-                    <option value="sandstone">Песчаник</option>
+                    {% for pack in packs %}
+                    <option value="{{ pack }}"{% if loop.first %} selected{% endif %}>{{ pack_labels.get(pack, pack|capitalize) }}</option>
+                    {% endfor %}
                 </select>
             </div>
 
@@ -125,19 +139,19 @@
 
             <div class="control-row">
                 <label for="treeDensity">Плотность деревьев</label>
-                <input type="range" id="treeDensity" value="0.15" min="0" max="1" step="0.01">
-                <span class="range-value" id="treeDensityValue">15%</span>
+                <input type="range" id="treeDensity" value="0.08" min="0.01" max="0.4" step="0.01">
+                <span class="range-value" id="treeDensityValue">8%</span>
             </div>
 
             <div class="control-row">
                 <label for="undergrowthDensity">Подлесок</label>
-                <input type="range" id="undergrowthDensity" value="0.1" min="0" max="1" step="0.01">
-                <span class="range-value" id="undergrowthDensityValue">10%</span>
+                <input type="range" id="undergrowthDensity" value="0.12" min="0" max="0.5" step="0.01">
+                <span class="range-value" id="undergrowthDensityValue">12%</span>
             </div>
 
             <div class="control-row">
                 <label for="minTreeSpacing">Мин. расстояние</label>
-                <input type="number" id="minTreeSpacing" value="2" min="1" max="10">
+                <input type="number" id="minTreeSpacing" value="2" min="1" max="6">
             </div>
         </div>
 
@@ -147,23 +161,24 @@
 
             <div class="control-row">
                 <label for="nFires">Костров</label>
-                <input type="number" id="nFires" value="2" min="1" max="10">
+                <input type="number" id="nFires" value="1" min="1" max="4">
             </div>
 
             <div class="control-row">
                 <label for="nTents">Палаток</label>
-                <input type="number" id="nTents" value="5" min="1" max="20">
+                <input type="number" id="nTents" value="6" min="2" max="16">
             </div>
 
             <div class="control-row">
                 <label for="campRadius">Радиус лагеря</label>
-                <input type="number" id="campRadius" value="8" min="3" max="20">
+                <input type="range" id="campRadius" value="0.4" min="0.2" max="0.7" step="0.01">
+                <span class="range-value" id="campRadiusValue">40%</span>
             </div>
 
             <div class="control-row">
                 <label for="perimeterTreeDensity">Деревья по краю</label>
-                <input type="range" id="perimeterTreeDensity" value="0.3" min="0" max="1" step="0.01">
-                <span class="range-value" id="perimeterTreeDensityValue">30%</span>
+                <input type="range" id="perimeterTreeDensity" value="0.05" min="0" max="0.25" step="0.01">
+                <span class="range-value" id="perimeterTreeDensityValue">5%</span>
             </div>
         </div>
 
@@ -173,29 +188,29 @@
 
             <div class="control-row">
                 <label for="nBuildings">Зданий</label>
-                <input type="number" id="nBuildings" value="8" min="1" max="30">
+                <input type="number" id="nBuildings" value="10" min="2" max="30">
             </div>
 
             <div class="control-row">
                 <label for="minBuildingSize">Мин. здание</label>
-                <input type="number" id="minBuildingSize" value="3" min="2" max="10">
+                <input type="number" id="minBuildingSize" value="2" min="1" max="8">
             </div>
 
             <div class="control-row">
                 <label for="maxBuildingSize">Макс. здание</label>
-                <input type="number" id="maxBuildingSize" value="6" min="2" max="15">
+                <input type="number" id="maxBuildingSize" value="4" min="1" max="10">
             </div>
 
             <div class="control-row">
                 <label for="vilTreeDensity">Плотность деревьев</label>
-                <input type="range" id="vilTreeDensity" value="0.15" min="0" max="1" step="0.01">
-                <span class="range-value" id="vilTreeDensityValue">15%</span>
+                <input type="range" id="vilTreeDensity" value="0.06" min="0" max="0.25" step="0.01">
+                <span class="range-value" id="vilTreeDensityValue">6%</span>
             </div>
 
             <div class="control-row">
                 <label for="roadBranchiness">Ветвистость дорог</label>
-                <input type="range" id="roadBranchiness" value="0.3" min="0" max="1" step="0.01">
-                <span class="range-value" id="roadBranchinessValue">30%</span>
+                <input type="range" id="roadBranchiness" value="0.2" min="0" max="1" step="0.01">
+                <span class="range-value" id="roadBranchinessValue">20%</span>
             </div>
         </div>
 
@@ -237,7 +252,10 @@
             </div>
 
             <div class="edit-tools hidden" id="editTools">
-                <p class="edit-hint" id="editHint">ЛКМ / перетаскивание — рисовать · Shift+клик или ПКМ — дверь · Alt+клик — тема</p>
+                <p class="edit-hint" id="editHint">ЛКМ / перетаскивание — рисовать
+Shift — подсветка края
+Shift+клик или ПКМ — дверь
+Alt+клик — тема</p>
                 <div class="control-row" id="villageToolRow" hidden>
                     <label for="villageTool">Инструмент</label>
                     <select id="villageTool">
@@ -312,6 +330,11 @@
                 <label for="sceneName">Название сцены</label>
                 <input type="text" id="sceneName" value="DonJuan Dungeon" placeholder="Введите название...">
             </div>
+            <p class="modal-hint">
+                Скачается ZIP-архив с картинкой карты и JSON-сценой. Импортируйте
+                JSON в FoundryVTT (например, через модуль Quick Battlemap Importer)
+                и укажите картинку как фон сцены.
+            </p>
         </div>
 
         <div class="modal-footer">

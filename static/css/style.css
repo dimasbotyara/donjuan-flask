@@ -46,16 +46,28 @@
     padding: 0;
 }
 
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
 html {
     font-size: 14px;
+    height: 100%;
     -webkit-font-smoothing: antialiased;
 }
 
 body {
-    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-family: "Noto Sans", "Noto Color Emoji", "Segoe UI", "Helvetica Neue",
+        Arial, sans-serif;
     background-color: var(--bg-base);
     color: var(--text-primary);
     min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
 }
@@ -125,14 +137,16 @@ body {
 /* ── Main Layout ───────────────────────────────────────────── */
 .app-main {
     flex: 1;
+    min-height: 0;
     display: flex;
     overflow: hidden;
 }
 
 .generator-layout {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
     display: flex;
-    width: 100%;
-    height: 100%;
 }
 
 /* ── Control Panel (Left Sidebar) ──────────────────────────── */
@@ -227,6 +241,11 @@ select {
     width: 90px;
     outline: none;
     transition: border-color var(--transition);
+}
+
+/* Longest option is "Текстурный" / "Квадратная". */
+select {
+    width: 112px;
 }
 
 input[type="text"] {
@@ -394,10 +413,72 @@ input[type="checkbox"] {
 /* ── Canvas Area (Right Panel) ─────────────────────────────── */
 .canvas-area {
     flex: 1;
+    min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     background-color: #11111b;
+}
+
+/* ── Mobile panel switch (hidden on desktop) ───────────────── */
+.mobile-view-switch {
+    display: none;
+}
+
+.mobile-view-tabs {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+    padding: 3px;
+    background-color: var(--bg-base);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.mobile-view-btn {
+    flex: 1;
+    padding: 7px 8px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+}
+
+.mobile-view-btn.active {
+    background-color: var(--bg-overlay);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.mobile-save-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background-color: var(--bg-overlay);
+    border: 1px solid var(--bg-muted);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: 16px;
+    cursor: pointer;
+    transition: background var(--transition), opacity var(--transition);
+}
+
+.mobile-save-btn:hover:not(:disabled) {
+    background-color: var(--bg-muted);
+}
+
+.mobile-save-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }
 
 .status-bar {
@@ -519,6 +600,8 @@ input[type="checkbox"] {
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
     z-index: 1000;
 }
 
@@ -557,6 +640,13 @@ input[type="checkbox"] {
     width: 100%;
 }
 
+.modal-hint {
+    margin-top: 14px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
 .modal-footer {
     display: flex;
     gap: 8px;
@@ -572,6 +662,7 @@ input[type="checkbox"] {
     font-size: 11px;
     color: var(--text-muted);
     line-height: 1.6;
+    white-space: pre-line;
     padding: 6px 8px;
     background-color: var(--bg-overlay);
     border-radius: var(--radius-sm);
@@ -594,17 +685,100 @@ input[type="checkbox"] {
         flex-direction: column;
     }
 
+    .mobile-view-switch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+
     .control-panel {
         width: 100%;
         max-width: 100%;
-        min-width: 100%;
-        max-height: 50vh;
+        min-width: 0;
+        max-height: none;
+        flex: 1;
+        min-height: 0;
+        padding: 10px;
         border-right: none;
         border-bottom: 1px solid var(--border);
     }
 
+    .canvas-area {
+        flex: 1;
+        min-height: 0;
+    }
+
+    /* Телефон показывает либо настройки, либо карту — без двойной прокрутки. */
+    body:not(.mobile-view-map) .canvas-area {
+        display: none;
+    }
+
+    body.mobile-view-map .control-panel {
+        display: none;
+    }
+
+    .canvas-container {
+        padding: 6px;
+    }
+
+    /* Верхний status-bar уже показывает статистику — не дублируем её. */
+    .stats-bar {
+        display: none;
+    }
+
     .canvas-wrapper img {
-        max-height: 50vh;
+        max-height: calc(100dvh - 170px);
+    }
+}
+
+@media (max-width: 480px) {
+    .app-header {
+        padding: 0 12px;
+    }
+
+    .logo {
+        font-size: 16px;
+    }
+
+    .logo-subtitle {
+        display: none;
+    }
+
+    .nav-link {
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+
+    .app-footer {
+        padding: 8px 12px;
+        font-size: 10px;
+    }
+
+    .modal {
+        min-width: 0;
+        width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+        padding: 18px;
+        overflow-y: auto;
+    }
+
+    .modal-footer {
+        flex-wrap: wrap;
+    }
+
+    .toast-container {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+    }
+
+    .toast {
+        width: 100%;
+        max-width: none;
     }
 }
 

@@ -1,4 +1,8 @@
 """Tests for tool-based village edit mode behavior."""
+
+import pytest
+
+pytest.importorskip("PyQt5.QtWidgets", exc_type=ImportError)
 import matplotlib.pyplot as plt
 
 from donjuan.core.hallway import Hallway
