@@ -557,6 +557,13 @@ input[type="checkbox"] {
     width: 100%;
 }
 
+.modal-hint {
+    margin-top: 14px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
 .modal-footer {
     display: flex;
     gap: 8px;

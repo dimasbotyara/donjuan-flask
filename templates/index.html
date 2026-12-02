@@ -75,11 +75,9 @@
             <div class="control-row">
                 <label for="pack">Текстур-пак</label>
                 <select id="pack">
-                    <option value="stone">Камень</option>
-                    <option value="ice">Лёд</option>
-                    <option value="wood">Дерево</option>
-                    <option value="dirt">Земля</option>
-                    <option value="sandstone">Песчаник</option>
+                    {% for pack in packs %}
+                    <option value="{{ pack }}"{% if loop.first %} selected{% endif %}>{{ pack_labels.get(pack, pack|capitalize) }}</option>
+                    {% endfor %}
                 </select>
             </div>
 
@@ -157,7 +155,8 @@
 
             <div class="control-row">
                 <label for="campRadius">Радиус лагеря</label>
-                <input type="number" id="campRadius" value="8" min="3" max="20">
+                <input type="range" id="campRadius" value="0.4" min="0.2" max="0.7" step="0.01">
+                <span class="range-value" id="campRadiusValue">40%</span>
             </div>
 
             <div class="control-row">
@@ -312,6 +311,11 @@
                 <label for="sceneName">Название сцены</label>
                 <input type="text" id="sceneName" value="DonJuan Dungeon" placeholder="Введите название...">
             </div>
+            <p class="modal-hint">
+                Скачается ZIP-архив с картинкой карты и JSON-сценой. Импортируйте
+                JSON в FoundryVTT (например, через модуль Quick Battlemap Importer)
+                и укажите картинку как фон сцены.
+            </p>
         </div>
 
         <div class="modal-footer">

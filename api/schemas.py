@@ -37,7 +37,9 @@ class GenerateRequest(BaseModel):
     # Camp-specific
     n_fires: int = Field(default=2, ge=1, le=10)
     n_tents: int = Field(default=5, ge=1, le=20)
-    camp_radius: int = Field(default=8, ge=3, le=20)
+    # Fraction of the grid half-size, matching ``CampRandomizer`` (and the
+    # desktop GUI, which exposes it as a 20–70 % slider).
+    camp_radius: float = Field(default=0.4, ge=0.05, le=1.0)
     perimeter_tree_density: float = Field(default=0.3, ge=0.0, le=1.0)
     
     # Village-specific
@@ -48,7 +50,20 @@ class GenerateRequest(BaseModel):
     
     # Generation
     seed: Optional[int] = None
-    
+
+    @field_validator('pack')
+    @classmethod
+    def pack_must_exist(cls, v):
+        # Single source of truth lives in the renderer; importing lazily keeps
+        # matplotlib from being configured before the generator sets a backend.
+        from donjuan.dungeon.renderer import PACK_NAMES
+
+        if v not in PACK_NAMES:
+            raise ValueError(
+                f"Unknown texture pack {v!r}. Choose from: {', '.join(PACK_NAMES)}"
+            )
+        return v
+
     @field_validator('max_size')
     @classmethod
     def max_size_must_be_greater_than_min(cls, v, info):
@@ -105,6 +120,8 @@ class EditCellRequest(BaseModel):
     cell_x: int
     action: Literal["toggle_fill", "set_theme"]
     theme: Optional[str] = None  # for set_theme action
+
+
 class EditActionRequest(BaseModel):
     session_id: str
     action: Literal["paint", "theme", "door"]

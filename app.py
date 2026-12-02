@@ -2,7 +2,6 @@
 DonJuan Flask Application
 Dungeon generator web interface
 """
-import os
 import secrets
 from pathlib import Path
 
@@ -22,10 +21,27 @@ from api.routes import api_bp
 app.register_blueprint(api_bp, url_prefix='/api')
 
 
+def _render_index():
+    """Render the generator page with the texture packs the renderer supports."""
+    from donjuan.dungeon.renderer import PACK_NAMES
+
+    pack_labels = {
+        "stone": "Камень",
+        "cave": "Пещера",
+        "wood": "Дерево",
+        "sandstone": "Песчаник",
+    }
+    return render_template(
+        'index.html',
+        packs=PACK_NAMES,
+        pack_labels=pack_labels,
+    )
+
+
 @app.route('/')
 def index():
     """Main page with generation controls"""
-    return render_template('index.html')
+    return _render_index()
 
 
 @app.route('/result/<session_id>')
@@ -42,7 +58,7 @@ def serve_temp_file(filename):
 
 @app.errorhandler(404)
 def not_found(e):
-    return render_template('index.html'), 404
+    return _render_index(), 404
 
 
 @app.errorhandler(500)

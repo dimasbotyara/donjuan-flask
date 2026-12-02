@@ -1,5 +1,9 @@
 """Tests for Foundry overlay wall coloring."""
 
+import pytest
+
+pytest.importorskip("PyQt5.QtWidgets", exc_type=ImportError)
+
 from gui.controller import _overlay_style_for_wall
 
 

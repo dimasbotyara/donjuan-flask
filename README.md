@@ -18,7 +18,7 @@ A procedural **battle-map generator** for tabletop RPG scenes, served from your 
 - **Four scene types** — 🏰 **Dungeon**, 🌲 **Forest**, 🏕️ **Camp**, 🏘️ **Village**, each with its own generator, renderer and export
 - **Generate panel** — room/building sizing, road & corridor parameters, tree/undergrowth density, camp layout, texture packs and seed replay
 - **Texture packs** — dungeon rendering ships with four built-in packs (Stone, Cave, Wood, Sandstone) and toggleable wall shadows, torchlight, moss & cracks, pillars and wall outlines
-- **Edit mode** (square textured dungeons and villages) — drag to paint cells; cycle door types; apply room themes; paint village buildings, roads and trees or erase them; undo up to 20 complete strokes
+- **Edit mode** (square dungeons and villages) — drag to paint cells; cycle door types; apply room themes; paint village buildings, roads and trees or erase them; undo up to 20 complete strokes
 - **Room themes** — six floor-colour presets (Default, Treasury, Throne, Prison, Barracks, Crypt)
 - **FoundryVTT export** — every scene type exports as a bundle (background image + JSON) ready to import into [Foundry Virtual Tabletop](https://foundryvtt.com/)
 
@@ -31,9 +31,9 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open **http://localhost:5000** and generate. For a square textured dungeon or village, enable Edit mode: drag to paint, Shift-click (or right-click) a dungeon edge to cycle doors, Alt-click to apply a theme; for villages choose a tool first. Ctrl+Z undoes the last stroke. Hex and simple-rendered dungeons remain view-only in the browser. The server binds to `0.0.0.0`, so friends on your LAN can use it too.
+Open **http://localhost:5000** and generate. For a square dungeon (textured or simple) or a village, enable Edit mode (`Ctrl+Shift+E`): drag to paint, Shift-click (or right-click) a dungeon edge to cycle doors, Alt-click to apply a theme; for villages choose a tool first. Ctrl+Z undoes the last stroke. Hex dungeons remain view-only in the browser (as in the desktop GUI). The server binds to `0.0.0.0`, so friends on your LAN can use it too.
 
-> A legacy PyQt5 desktop GUI also lives in `gui/` (upstream heritage) — launch it with `python -c "from gui.app import main; main()"`.
+> A legacy PyQt5 desktop GUI also lives in `gui/` (upstream heritage). PyQt5 is installed with `requirements.txt`; launch it with `python run_gui.py` (or `python -c "from gui.app import main; main()"`).
 
 ## 🔌 API
 
@@ -62,7 +62,7 @@ The web UI talks to a JSON API exposed by the `api` blueprint:
 
 ## 🧪 Testing
 
-Requires [pytest](https://docs.pytest.org/en/stable/). Fast suite:
+Requires [pytest](https://docs.pytest.org/en/stable/) (already in `requirements.txt`). Fast suite:
 
 ```bash
 python3 -m pytest tests/ -m "not slow"

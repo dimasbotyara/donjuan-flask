@@ -101,11 +101,33 @@
     }
 
     setupRangeInput("doorProb", "doorProbValue");
+    setupRangeInput("campRadius", "campRadiusValue");
     setupRangeInput("treeDensity", "treeDensityValue");
     setupRangeInput("undergrowthDensity", "undergrowthDensityValue");
     setupRangeInput("perimeterTreeDensity", "perimeterTreeDensityValue");
     setupRangeInput("vilTreeDensity", "vilTreeDensityValue");
     setupRangeInput("roadBranchiness", "roadBranchinessValue");
+
+    // ── Dungeon renderer controls (mirrors the desktop GUI) ───────
+    // Hex dungeons always use the simple renderer, and texture options only
+    // apply to square, textured dungeons.
+    const gridTypeSelect = $("#gridType");
+    const renderStyleSelect = $("#renderStyle");
+    const textureControls = $$("#dungeonSettings .checkbox-row input, #dungeonSettings #pack");
+
+    function updateDungeonRenderControls() {
+        const isHex = gridTypeSelect.value === "Hex";
+        if (isHex) {
+            renderStyleSelect.value = "Simple";
+        }
+        renderStyleSelect.disabled = isHex;
+        const textured = !isHex && renderStyleSelect.value === "Textured";
+        textureControls.forEach((el) => { el.disabled = !textured; });
+    }
+
+    gridTypeSelect.addEventListener("change", updateDungeonRenderControls);
+    renderStyleSelect.addEventListener("change", updateDungeonRenderControls);
+    updateDungeonRenderControls();
 
     // ── Collect Parameters ────────────────────────────────────────
     function getParams() {
@@ -139,7 +161,8 @@
         } else if (currentSceneType === "Camp") {
             params.n_fires = parseInt($("#nFires").value);
             params.n_tents = parseInt($("#nTents").value);
-            params.camp_radius = parseInt($("#campRadius").value);
+            // CampRandomizer expects a fraction of the grid half-size.
+            params.camp_radius = parseFloat($("#campRadius").value);
             params.perimeter_tree_density = parseFloat($("#perimeterTreeDensity").value);
         } else if (currentSceneType === "Village") {
             params.n_buildings = parseInt($("#nBuildings").value);
@@ -216,9 +239,10 @@
                 saveBtn.disabled = false;
                 exportBtn.disabled = false;
 
-                // Edit mode only for Dungeon and Village
+                // Edit mode for villages and square dungeons (both the
+                // textured and the plain "Simple" renderer, like the desktop GUI)
                 const editable = generatedType === "Village" ||
-                    (generatedType === "Dungeon" && params.grid_type === "Square" && params.render_style === "Textured");
+                    (generatedType === "Dungeon" && params.grid_type === "Square");
                 editModeBtn.disabled = !editable;
 
                 if (editMode) {
@@ -566,8 +590,14 @@
             e.preventDefault();
             savePNG();
         }
+        // Ctrl+Shift+E — toggle edit mode (matches the desktop GUI)
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "e") {
+            e.preventDefault();
+            toggleEditMode();
+            return;
+        }
         // Ctrl+E — Export
-        if (e.ctrlKey && e.key === "e") {
+        if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "e") {
             e.preventDefault();
             showExportModal();
         }

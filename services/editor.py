@@ -3,8 +3,6 @@
 An edit is transactional at the stroke level: a single snapshot is kept per
 successful action, so theme changes and door-kind cycles undo exactly.
 """
-from copy import deepcopy
-
 from donjuan.core.hallway import Hallway
 from donjuan.core.room import Room
 from donjuan.village.scene import VillageTree
@@ -35,13 +33,123 @@ def _edge(scene, row, col, index):
     return edge
 
 
+# ── Undo snapshots ──────────────────────────────────────────────────────────
+# A shallow, scene-aware snapshot instead of ``copy.deepcopy``: the object graph
+# (cells ↔ edges ↔ spaces) is cyclic and deep, and deep-copying a larger grid
+# intermittently exceeds Python's recursion limit. The desktop edit controllers
+# snapshot exactly these pieces, which is also far cheaper.
+
+
+def _take_snapshot(scene) -> dict:
+    cells = {}
+    edges = {}
+    spaces = {}
+
+    for r in range(scene.n_rows):
+        for c in range(scene.n_cols):
+            cell = scene.grid.cells[r][c]
+            cells[(r, c)] = (cell.filled, cell.space)
+
+            space = cell.space
+            if space is not None and id(space) not in spaces:
+                spaces[id(space)] = {
+                    "space": space,
+                    "cells": set(space.cells),
+                    "entrances": list(getattr(space, "entrances", [])),
+                    "theme": getattr(space, "theme", None),
+                    "ordered_cells": (
+                        list(space._ordered_cells)
+                        if isinstance(space, Hallway)
+                        else None
+                    ),
+                }
+
+            for edge in cell.edges or []:
+                if edge is not None and id(edge) not in edges:
+                    edges[id(edge)] = (
+                        edge,
+                        edge.has_door,
+                        edge.door_kind,
+                        edge.door_state,
+                        edge.wall_kind,
+                    )
+
+    snapshot = {"cells": cells, "edges": edges, "spaces": spaces}
+
+    if scene.scene_type == "village":
+        snapshot.update(
+            {
+                "buildings": dict(scene.buildings),
+                "roads": dict(scene.roads),
+                "trees": dict(scene.trees),
+                "building_entrances": dict(scene.building_entrances),
+            }
+        )
+    else:
+        snapshot.update(
+            {
+                "_rooms": dict(scene._rooms),
+                "_hallways": dict(scene._hallways),
+                "room_entrances": {
+                    name: list(entrances)
+                    for name, entrances in scene.room_entrances.items()
+                },
+            }
+        )
+
+    return snapshot
+
+
+def _restore_snapshot(scene, snapshot: dict) -> None:
+    if scene.scene_type == "village":
+        scene.buildings = dict(snapshot["buildings"])
+        scene.roads = dict(snapshot["roads"])
+        scene.trees = dict(snapshot["trees"])
+        scene.building_entrances = dict(snapshot["building_entrances"])
+    else:
+        scene._rooms = dict(snapshot["_rooms"])
+        scene._hallways = dict(snapshot["_hallways"])
+        scene.room_entrances = {
+            name: list(entrances)
+            for name, entrances in snapshot["room_entrances"].items()
+        }
+
+    for space_snapshot in snapshot["spaces"].values():
+        space = space_snapshot["space"]
+        space._cells = set(space_snapshot["cells"])
+        if isinstance(space, Hallway) and space_snapshot["ordered_cells"] is not None:
+            space._ordered_cells = list(space_snapshot["ordered_cells"])
+        if hasattr(space, "entrances"):
+            space.entrances = list(space_snapshot["entrances"])
+        if hasattr(space, "theme"):
+            space.theme = space_snapshot["theme"]
+        if hasattr(space, "_cell_coordinates"):
+            space.reset_cell_coordinates()
+
+    for (r, c), (filled, space) in snapshot["cells"].items():
+        cell = scene.grid.cells[r][c]
+        cell.filled = filled
+        cell.set_space(space)
+
+    for _eid, (edge, has_door, door_kind, door_state, wall_kind) in snapshot[
+        "edges"
+    ].items():
+        if has_door:
+            edge.set_door(kind=door_kind, state=door_state)
+        else:
+            edge.clear_door()
+        # ``set_door``/``clear_door`` reset the wall kind, so restore it last.
+        edge.wall_kind = wall_kind
+
+
 def apply_edit(session, *, action, cells=None, row=None, col=None, edge_index=None,
                theme="default", tool=None):
     """Apply an edit and return remaining undo depth. Raises before mutation for bad input."""
     scene = session['scene']
     kind = session['params']['scene_type']
-    if kind not in ("Dungeon", "Village") or (kind == "Dungeon" and
-            session['params']['grid_type'] != "Square"):
+    if kind not in ("Dungeon", "Village") or (
+        kind == "Dungeon" and session['params']['grid_type'] != "Square"
+    ):
         raise EditError("Редактирование этой сетки не поддерживается")
     if theme not in THEMES:
         raise EditError("Неизвестная тема")
@@ -65,10 +173,10 @@ def apply_edit(session, *, action, cells=None, row=None, col=None, edge_index=No
     else:
         raise EditError("Неизвестное действие")
 
-    # Copy the complete graph (including space memberships and entrances), not
-    # just cell flags. In particular, a door-kind cycle cannot be undone by a
-    # second cycle and a village stroke can create/prune multiple spaces.
-    snapshot = deepcopy(scene)
+    # Snapshot space memberships and entrances as well as cell flags. In
+    # particular, a door-kind cycle cannot be undone by a second cycle and a
+    # village stroke can create/prune multiple spaces.
+    snapshot = _take_snapshot(scene)
     if action == "theme":
         cell.space.theme = theme
     elif action == "door":
@@ -143,7 +251,8 @@ def undo_edit(session):
     history = session.setdefault('edit_history', [])
     if not history:
         raise EditError("Нечего отменять")
-    session['scene'] = history.pop()
+    scene = session['scene']
+    _restore_snapshot(scene, history.pop())
     if session['params']['scene_type'] == 'Dungeon':
-        session['dungeon'] = session['scene']
+        session['dungeon'] = scene
     return len(history)
