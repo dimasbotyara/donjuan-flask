@@ -46,6 +46,13 @@
     padding: 0;
 }
 
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
 html {
     font-size: 14px;
     height: 100%;
@@ -53,7 +60,8 @@ html {
 }
 
 body {
-    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-family: "Noto Color Emoji", "Noto Sans", "Segoe UI", "Helvetica Neue",
+        Arial, sans-serif;
     background-color: var(--bg-base);
     color: var(--text-primary);
     min-height: 100vh;
@@ -233,6 +241,11 @@ select {
     width: 90px;
     outline: none;
     transition: border-color var(--transition);
+}
+
+/* Longest option is "Текстурный" / "Квадратная". */
+select {
+    width: 112px;
 }
 
 input[type="text"] {

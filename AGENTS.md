@@ -37,7 +37,7 @@ app.py         # Flask application factory / entry point
 api/           # JSON blueprint (generate, edit, export, overlay, download)
 services/      # generation service layer and session store
 templates/     # Jinja templates (index.html, base.html)
-static/        # CSS, JS, generated maps under static/temp/
+static/        # CSS, JS, self-hosted fonts, generated maps under static/temp/
 gui/           # PyQt5 desktop GUI
 run_gui.py     # desktop GUI entry point
 tests/         # pytest suite (library, API, Flask parity, GUI)
@@ -208,6 +208,10 @@ python3 -m pytest tests/ --runslow
 python3 -m pytest tests/village_test.py -v
 ```
 
+GitHub Actions (`.github/workflows/tests.yml`) runs the full suite on Python
+3.10–3.12 for every push and pull request. The **Tests** badge in `README.md`
+points at that workflow on `main`.
+
 The Flask UI has its own parity/regression tests in
 `tests/flask_parity_test.py`. The three GUI test modules import PyQt5 at module
 level, so they self-skip when PyQt5 or the system OpenGL libraries are
@@ -286,6 +290,18 @@ LAN. Dependencies are Flask, pydantic, numpy, Pillow and matplotlib (see
 | `templates/index.html` | controls, canvas, edit tools, export modal |
 | `static/js/main.js` | API calls, edit overlay, undo, mobile panel switch |
 | `static/css/style.css` | Catppuccin theme, responsive layout |
+| `static/css/fonts.css` | `@font-face` declarations for the bundled fonts |
+| `static/fonts/` | Noto Sans (Cyrillic/Latin) + Noto Color Emoji subset, OFL 1.1 |
+
+### No CDN
+
+Everything the page needs is served by Flask. Do not introduce `<script>` or
+`<link>` tags pointing at CDNs, Google Fonts, etc. UI text uses the locally
+bundled **Noto Sans**; emoji use a **Noto Color Emoji** subset. Both are
+declared in `static/css/fonts.css`; see `static/fonts/README.md` for the
+subset command and licenses. Buttons and form controls inherit the body font
+(`button, input, select, textarea { font-family: inherit; }`), otherwise the
+UA default (Arial) would bypass the bundled emoji font.
 
 ### Defaults and parity
 
@@ -348,6 +364,8 @@ python scripts/capture_screenshots.py --base-url http://127.0.0.1:5000
 | Web edit mode (square dungeons + villages) with undo | Done |
 | Responsive web layout (settings/map switch, phone breakpoint) | Done |
 | Web edge-hover highlight in dungeon edit mode | Done |
+| Self-hosted fonts, no runtime CDN | Done |
+| GitHub Actions test workflow + README badge | Done |
 
 ## What's Not Yet Implemented
 

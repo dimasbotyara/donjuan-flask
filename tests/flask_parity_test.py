@@ -246,3 +246,28 @@ def test_mobile_view_switch_and_edge_hover_are_wired(client):
     assert "@media (max-width: 480px)" in css
     assert "body.mobile-view-map .control-panel" in css
     assert "body:not(.mobile-view-map) .canvas-area" in css
+
+
+def test_ui_assets_are_self_hosted(client):
+    """No runtime CDN: the page and its fonts must come from Flask."""
+    http, _, _ = client
+    page = http.get("/").get_data(as_text=True)
+    assert "https://" not in page and "http://" not in page
+
+    fonts_css = http.get("/static/css/fonts.css").get_data(as_text=True)
+    assert 'font-family: "Noto Sans"' in fonts_css
+    assert 'font-family: "Noto Color Emoji"' in fonts_css
+    assert "https://" not in fonts_css and "http://" not in fonts_css
+    assert fonts_css.count("@font-face") == 7
+
+    font_paths = [
+        *(f"/static/fonts/noto-sans-{subset}-{weight}.woff2"
+          for subset in ("cyrillic", "latin") for weight in (400, 600, 700)),
+        "/static/fonts/noto-color-emoji-400.woff2",
+        "/static/fonts/LICENSE-Noto-Sans.txt",
+        "/static/fonts/LICENSE-Noto-Color-Emoji.txt",
+    ]
+    for path in font_paths:
+        response = http.get(path)
+        assert response.status_code == 200, path
+        assert len(response.data) > 0, path
