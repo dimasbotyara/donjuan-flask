@@ -170,3 +170,79 @@ def test_generated_dungeon_theme_and_paint_undo(client):
 
     http.post("/api/edit/undo", json={"session_id": session_id})
     assert not cell.filled and cell.space is room and cell in room.cells
+
+
+def test_web_defaults_match_desktop_gui(client):
+    """The HTML controls and the API schema start from the GUI's defaults."""
+    import re
+
+    http, _, _ = client
+    page = http.get("/").get_data(as_text=True)
+
+    def attr(input_id, name):
+        tag = re.search(rf'<input[^>]*id="{input_id}"[^>]*>', page)
+        assert tag, f"input #{input_id} not found"
+        match = re.search(rf'{name}="([^"]*)"', tag.group(0))
+        assert match, f"{name} missing on #{input_id}"
+        return match.group(1)
+
+    # Grid + dungeon (gui/widgets.py: rows/cols 20, min/max room 2/4,
+    # 10 rooms, 100 % doors, textured renderer).
+    assert (attr("nRows", "value"), attr("nRows", "min"), attr("nRows", "max")) == ("20", "5", "100")
+    assert (attr("nCols", "value"), attr("nCols", "min"), attr("nCols", "max")) == ("20", "5", "100")
+    assert (attr("minSize", "value"), attr("minSize", "min"), attr("minSize", "max")) == ("2", "1", "20")
+    assert (attr("maxSize", "value"), attr("maxSize", "min"), attr("maxSize", "max")) == ("4", "1", "20")
+    assert attr("maxRooms", "value") == "10"
+    assert attr("doorProb", "value") == "1.0"
+    assert '<option value="Textured">Текстурный</option>' in page
+    assert '<option value="Simple">Сетка</option>' in page
+
+    # Forest: 8 % trees, 12 % undergrowth, spacing 2.
+    assert (attr("treeDensity", "value"), attr("treeDensity", "min"), attr("treeDensity", "max")) == ("0.08", "0.01", "0.4")
+    assert (attr("undergrowthDensity", "value"), attr("undergrowthDensity", "max")) == ("0.12", "0.5")
+    assert (attr("minTreeSpacing", "value"), attr("minTreeSpacing", "max")) == ("2", "6")
+
+    # Camp: 1 fire, 6 tents, 40 % radius, 5 % perimeter trees.
+    assert (attr("nFires", "value"), attr("nFires", "max")) == ("1", "4")
+    assert (attr("nTents", "value"), attr("nTents", "min"), attr("nTents", "max")) == ("6", "2", "16")
+    assert (attr("campRadius", "value"), attr("campRadius", "min"), attr("campRadius", "max")) == ("0.4", "0.2", "0.7")
+    assert (attr("perimeterTreeDensity", "value"), attr("perimeterTreeDensity", "max")) == ("0.05", "0.25")
+
+    # Village: 10 buildings, sizes 2/4, 6 % trees, 20 % branchiness.
+    assert (attr("nBuildings", "value"), attr("nBuildings", "min"), attr("nBuildings", "max")) == ("10", "2", "30")
+    assert (attr("minBuildingSize", "value"), attr("minBuildingSize", "max")) == ("2", "8")
+    assert (attr("maxBuildingSize", "value"), attr("maxBuildingSize", "max")) == ("4", "10")
+    assert (attr("vilTreeDensity", "value"), attr("vilTreeDensity", "max")) == ("0.06", "0.25")
+    assert attr("roadBranchiness", "value") == "0.2"
+
+    defaults = GenerateRequest()
+    assert (
+        defaults.n_rows, defaults.n_cols, defaults.min_size, defaults.max_size,
+        defaults.max_rooms, defaults.door_probability,
+    ) == (20, 20, 2, 4, 10, 1.0)
+    assert (defaults.tree_density, defaults.undergrowth_density, defaults.min_tree_spacing) == (0.08, 0.12, 2)
+    assert (defaults.n_fires, defaults.n_tents, defaults.camp_radius, defaults.perimeter_tree_density) == (1, 6, 0.4, 0.05)
+    assert (
+        defaults.n_buildings, defaults.min_building_size, defaults.max_building_size,
+        defaults.road_branchiness,
+    ) == (10, 2, 4, 0.2)
+
+
+def test_mobile_view_switch_and_edge_hover_are_wired(client):
+    http, _, _ = client
+    page = http.get("/").get_data(as_text=True)
+    assert 'class="mobile-view-switch"' in page
+    assert 'data-view="settings"' in page and 'data-view="map"' in page
+    assert 'id="mobileSaveBtn"' in page
+
+    js = http.get("/static/js/main.js").get_data(as_text=True)
+    assert "setMobileView(" in js
+    assert "updateHoverHighlight(" in js
+    assert 'ctx.strokeStyle = "#a6e3a1"' in js
+    assert 'document.addEventListener("keyup"' in js
+
+    css = http.get("/static/css/style.css").get_data(as_text=True)
+    assert "@media (max-width: 768px)" in css
+    assert "@media (max-width: 480px)" in css
+    assert "body.mobile-view-map .control-panel" in css
+    assert "body:not(.mobile-view-map) .canvas-area" in css

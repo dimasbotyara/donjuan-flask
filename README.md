@@ -7,6 +7,7 @@ A procedural **battle-map generator** for tabletop RPG scenes, served from your 
 ## 📑 Contents
 
 - [✨ Features](#-features)
+- [🖼️ Screenshots](#-screenshots)
 - [🚀 Quick start](#-quick-start)
 - [🔌 API](#-api)
 - [📦 Package layout](#-package-layout)
@@ -18,9 +19,36 @@ A procedural **battle-map generator** for tabletop RPG scenes, served from your 
 - **Four scene types** — 🏰 **Dungeon**, 🌲 **Forest**, 🏕️ **Camp**, 🏘️ **Village**, each with its own generator, renderer and export
 - **Generate panel** — room/building sizing, road & corridor parameters, tree/undergrowth density, camp layout, texture packs and seed replay
 - **Texture packs** — dungeon rendering ships with four built-in packs (Stone, Cave, Wood, Sandstone) and toggleable wall shadows, torchlight, moss & cracks, pillars and wall outlines
-- **Edit mode** (square dungeons and villages) — drag to paint cells; cycle door types; apply room themes; paint village buildings, roads and trees or erase them; undo up to 20 complete strokes
+- **Edit mode** (square dungeons and villages) — drag to paint cells; hold **Shift** to highlight the edge under the cursor; cycle door types; apply room themes; paint village buildings, roads and trees or erase them; undo up to 20 complete strokes
 - **Room themes** — six floor-colour presets (Default, Treasury, Throne, Prison, Barracks, Crypt)
 - **FoundryVTT export** — every scene type exports as a bundle (background image + JSON) ready to import into [Foundry Virtual Tabletop](https://foundryvtt.com/)
+- **Desktop-GUI parity** — the web controls start with exactly the same values and ranges as the PyQt5 GUI (20×20 grid, 2–4 room sizes, 8 % forest density, 1 campfire / 6 tents, 10 village buildings, …)
+- **Phone-friendly layout** — below 768 px the sidebar and map become a **Настройки / Карта** switch; generating a map opens it automatically and the 💾 button downloads the PNG
+
+## 🖼️ Screenshots
+
+![DonJuan web UI showing a generated textured dungeon](docs/screenshots/desktop-dungeon.png)
+
+| 🌲 Forest | ⛺ Camp |
+|:---:|:---:|
+| ![Forest scene](docs/screenshots/desktop-forest.png) | ![Camp scene](docs/screenshots/desktop-camp.png) |
+| 🏘️ Village | ✏️ Edit mode with edge hover |
+| ![Village scene](docs/screenshots/desktop-village.png) | ![Edit mode with the nearest edge highlighted](docs/screenshots/desktop-edit-hover.png) |
+
+<p align="center">
+  <img src="docs/screenshots/mobile-settings.png" width="300" alt="Mobile settings panel">
+  <img src="docs/screenshots/mobile-dungeon.png" width="300" alt="Mobile map panel">
+</p>
+
+The screenshots are captured with [Playwright](https://playwright.dev/python/)
+using fixed seeds, so they can be reproduced:
+
+```bash
+python app.py                           # terminal 1
+pip install playwright                  # terminal 2
+python -m playwright install chromium
+python scripts/capture_screenshots.py
+```
 
 ## 🚀 Quick start
 
@@ -31,7 +59,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open **http://localhost:5000** and generate. For a square dungeon (textured or simple) or a village, enable Edit mode (`Ctrl+Shift+E`): drag to paint, Shift-click (or right-click) a dungeon edge to cycle doors, Alt-click to apply a theme; for villages choose a tool first. Ctrl+Z undoes the last stroke. Hex dungeons remain view-only in the browser (as in the desktop GUI). The server binds to `0.0.0.0`, so friends on your LAN can use it too.
+Open **http://localhost:5000** and generate. For a square dungeon (textured or simple) or a village, enable Edit mode (`Ctrl+Shift+E`): drag to paint, hold **Shift** to highlight the nearest dungeon edge, Shift-click (or right-click) it to cycle doors, Alt-click to apply a theme; for villages choose a tool first. Ctrl+Z undoes the last stroke. Hex dungeons remain view-only in the browser (as in the desktop GUI). The server binds to `0.0.0.0`, so friends on your LAN can use it too.
 
 > A legacy PyQt5 desktop GUI also lives in `gui/` (upstream heritage). PyQt5 is installed with `requirements.txt`; launch it with `python run_gui.py` (or `python -c "from gui.app import main; main()"`).
 
@@ -58,6 +86,7 @@ The web UI talks to a JSON API exposed by the `api` blueprint:
 - `api/` — Flask blueprint with the JSON endpoints
 - `services/` — generation service layer
 - `templates/`, `static/` — web UI
+- `scripts/` — dev utilities (Playwright screenshot capture)
 - `gui/` — legacy PyQt5 desktop GUI
 
 ## 🧪 Testing
