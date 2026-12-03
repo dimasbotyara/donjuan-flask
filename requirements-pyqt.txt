@@ -1,0 +1,4 @@
+# Optional: legacy PyQt5 desktop GUI (gui/, run_gui.py)
+-r requirements.txt
+
+PyQt5

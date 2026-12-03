@@ -277,7 +277,7 @@ The undo snapshot captures `(filled, space)` per cell and `has_door` per edge.
 Run with `python app.py` from the repo root, then open
 <http://localhost:5000>. The server binds to `0.0.0.0` so it also works over a
 LAN. Dependencies are Flask, pydantic, numpy, Pillow and matplotlib (see
-`requirements.txt`).
+`requirements.txt`; optional extras live in `requirements-pyqt.txt` and `requirements-test.txt`).
 
 ### Files
 

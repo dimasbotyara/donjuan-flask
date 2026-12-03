@@ -1,0 +1,8 @@
+# Test suite (pytest tests/). Includes the core runtime.
+-r requirements.txt
+
+pytest
+coverage
+
+# GUI test modules also need PyQt5; they are skipped automatically without it.
+# Install requirements-pyqt.txt as well to run them.
