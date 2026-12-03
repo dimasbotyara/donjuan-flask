@@ -63,7 +63,7 @@ python app.py
 
 Open **http://localhost:5000** and generate. For a square dungeon (textured or simple) or a village, enable Edit mode (`Ctrl+Shift+E`): drag to paint, hold **Shift** to highlight the nearest dungeon edge, Shift-click (or right-click) it to cycle doors, Alt-click to apply a theme; for villages choose a tool first. Ctrl+Z undoes the last stroke. Hex dungeons remain view-only in the browser (as in the desktop GUI). The server binds to `0.0.0.0`, so friends on your LAN can use it too.
 
-> A legacy PyQt5 desktop GUI also lives in `gui/` (upstream heritage). PyQt5 is installed with `requirements.txt`; launch it with `python run_gui.py` (or `python -c "from gui.app import main; main()"`).
+> A legacy PyQt5 desktop GUI also lives in `gui/` (upstream heritage). It is optional: install it with `pip install -r requirements-pyqt.txt`, then launch it with `python run_gui.py` (or `python -c "from gui.app import main; main()"`).
 
 ## 🔌 API
 
@@ -94,7 +94,7 @@ The web UI talks to a JSON API exposed by the `api` blueprint:
 
 ## 🧪 Testing
 
-Requires [pytest](https://docs.pytest.org/en/stable/) (already in `requirements.txt`). Fast suite:
+Install the test dependencies (pytest, coverage; includes the core requirements) with `pip install -r requirements-test.txt`. Add `-r requirements-pyqt.txt` to also run the GUI tests. Fast suite:
 
 ```bash
 python3 -m pytest tests/ -m "not slow"

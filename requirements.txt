@@ -1,12 +1,6 @@
+# Core runtime: the Flask web UI (app.py) and the donjuan package
 Flask
 Pillow
 matplotlib
 numpy
 pydantic>=2
-
-# Legacy desktop GUI (gui/) and the GUI test modules
-PyQt5
-
-# Test suite
-pytest
-coverage
